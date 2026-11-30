@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { ArrowDown, ArrowRight, Check, ExternalLink } from 'lucide-react';
 import './style.css';
@@ -85,6 +85,99 @@ function HeroVisual() {
   );
 }
 
+function ScrollStory() {
+  const storyRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const story = storyRef.current;
+    if (!story) return;
+    const storySteps = [...story.querySelectorAll<HTMLElement>('[data-story-step]')];
+    const storyImages = [...story.querySelectorAll<HTMLElement>('[data-story-image]')];
+    const current = story.querySelector<HTMLElement>('[data-story-current]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = window.matchMedia('(min-width: 761px)');
+    let frame = 0;
+
+    const setActive = (index: number) => {
+      storySteps.forEach((step, stepIndex) => {
+        const active = stepIndex === index;
+        step.classList.toggle('is-active', active);
+        if (active) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      });
+      storyImages.forEach((image, imageIndex) => image.classList.toggle('is-active', imageIndex === index));
+      if (current) current.textContent = String(index + 1).padStart(2, '0');
+    };
+
+    const update = () => {
+      frame = 0;
+      if (!desktop.matches || reduceMotion.matches) {
+        setActive(0);
+        story.style.setProperty('--story-progress', '1');
+        return;
+      }
+
+      const focus = window.innerHeight * .5;
+      let closest = 0;
+      let closestDistance = Infinity;
+      storySteps.forEach((step, index) => {
+        const rect = step.getBoundingClientRect();
+        const distance = Math.abs(rect.top + rect.height / 2 - focus);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closest = index;
+        }
+      });
+      setActive(closest);
+
+      const rect = story.getBoundingClientRect();
+      const travel = Math.max(1, story.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      story.style.setProperty('--story-progress', progress.toFixed(3));
+    };
+
+    const requestUpdate = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate, { passive: true });
+    reduceMotion.addEventListener('change', requestUpdate);
+    desktop.addEventListener('change', requestUpdate);
+    update();
+
+    return () => {
+      window.removeEventListener('scroll', requestUpdate);
+      window.removeEventListener('resize', requestUpdate);
+      reduceMotion.removeEventListener('change', requestUpdate);
+      desktop.removeEventListener('change', requestUpdate);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <section ref={storyRef} id="ablauf" className="scrollStorySection" data-scroll-story data-moment="pinned-chapters">
+      <div className="wrap">
+        <p className="eye">So funktioniert das Röntgen</p>
+        <h2>In drei Schritten weißt du, wo du ansetzen solltest.</h2>
+        <div className="scrollStory">
+          <div className="storyStage" aria-hidden="true">
+            <div className="storyImages">
+              {steps.map((step, index) => <img key={step[0]} className={index === 0 ? 'is-active' : ''} data-story-image src={step[3]} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" width="1254" height="1254" />)}
+            </div>
+            <span className="storyLabel">Website-Röntgen</span>
+            <span className="storyCounter"><strong data-story-current>01</strong><small>/ 03</small></span>
+            <span className="storyProgress"><i /></span>
+          </div>
+          <div className="storySteps">
+            {steps.map((step, index) => <article key={step[0]} className={`storyStep${index === 0 ? ' is-active' : ''}`} data-story-step aria-current={index === 0 ? 'step' : undefined}><img className="storyMobileImage" src={step[3]} alt={step[4]} loading="lazy" decoding="async" width="1254" height="1254" /><b>{step[0]}</b><h3>{step[1]}</h3><p>{step[2]}</p></article>)}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function LeadForm() {
   return (
     <form action={`https://formsubmit.co/${EMAIL}`} method="POST">
@@ -146,9 +239,7 @@ function Home() {
           <div className="grid3 diag">{diagnostics.map((x) => <article className="card" key={x[0]}><img className="diagImage" src={x[3]} alt={x[4]} loading="lazy" decoding="async" width="1254" height="1254" /><b>{x[0]}</b><h3>{x[1]}</h3><p>{x[2]}</p></article>)}</div>
         </Section>
 
-        <Section id="ablauf" eye="So funktioniert das Röntgen" title="In drei Schritten weißt du, wo du ansetzen solltest.">
-          <div className="grid3 steps">{steps.map((x) => <article key={x[0]}><img className="stepImage" src={x[3]} alt={x[4]} loading="lazy" decoding="async" width="1254" height="1254" /><b>{x[0]}</b><h3>{x[1]}</h3><p>{x[2]}</p></article>)}</div>
-        </Section>
+        <ScrollStory />
 
                 <Section id="ueber-mich" eye="Wer deine Website röntgt" title="Thomas Olesch" intro="Conversion Copywriter">
           <div className="profileCard"><img src={thomasProfile} alt="Thomas Olesch" className="profileImg" loading="lazy" decoding="async" width="1122" height="1402" /><div className="profileBody"><p>Du bekommst zu wenige passende Anfragen, obwohl Menschen deine Website besuchen. Im Gespräch erklärst du dein Angebot oft noch einmal von vorn, weil auf der Seite nicht klar wird, warum es zum Problem deines Gegenübers passt.</p><p>Wenn du zu wenige passende Anfragen bekommst, obwohl Menschen deine Website besuchen, bleibt eine entscheidende Frage: Erkennen sie schnell genug, warum dein Angebot zu ihrer Situation passt?</p><p>Beim Website-Röntgen bekommst du eine persönliche Prüfung deiner Positionierung, deiner Texte und des Wegs von der Google-Suche auf deine Website. Danach kennst du die drei Hebel, bei denen du zuerst ansetzen solltest.</p><div className="credentials" aria-label="Ausbildung und Copywriting-Community"><a className="credential" href="https://www.freedom-writer.de/" target="_blank" rel="noreferrer"><img className="credentialLogo" src={freedomWriterLogo} alt="Freedom Writer Academy Logo" loading="lazy" decoding="async" width="1084" height="576" /><span><strong>Freedom Writer Academy</strong><small>Ausgebildet bei Philipp Follmer</small></span><ExternalLink /></a><a className="credential" href="https://www.the-copy-club.com/" target="_blank" rel="noreferrer"><img className="credentialLogo" src={copyClubLogo} alt="The Copy Club Logo" loading="lazy" decoding="async" width="225" height="225" /><span><strong>The Copy Club</strong><small>Aktives Community-Mitglied · Markus Bocionek</small></span><ExternalLink /></a></div></div></div>
