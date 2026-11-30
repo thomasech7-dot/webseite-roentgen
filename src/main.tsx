@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { ArrowDown, ArrowRight, Check, ExternalLink } from 'lucide-react';
 import './style.css';
+import { mountScrollReveals } from './scroll-reveal.js';
 import thomasLogo from './assets/thomas-logo-to-gold.svg';
 import thomasBeachLaptop from './assets/thomas-beach-laptop.jpg';
 import thomasProfile from './assets/thomas-portrait.jpg';
@@ -203,6 +204,7 @@ function LeadForm() {
 }
 
 function Home() {
+  useEffect(() => mountScrollReveals(), []);
   return (
     <>
       <Header />
